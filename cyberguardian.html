@@ -1,0 +1,1209 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CyberGuardian – Ryan's Digital Journey</title>
+<link href="https://fonts.googleapis.com/css2?family=Bangers&family=Fredoka+One&family=Nunito:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#07091a;--card:#0f1628;--card2:#161e35;
+  --blue:#2563eb;--cyan:#06b6d4;--yellow:#f59e0b;
+  --green:#10b981;--red:#ef4444;--purple:#8b5cf6;
+  --orange:#f97316;--text:#e2e8f0;--muted:#64748b;--border:#1e3354;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{background:var(--bg);color:var(--text);font-family:'Nunito',sans-serif;min-height:100vh;overflow-x:hidden}
+button{font-family:'Nunito',sans-serif;cursor:pointer}
+
+/* ── CANVAS ── */
+#bgCanvas{position:fixed;inset:0;z-index:0;pointer-events:none}
+
+/* ── SCREENS ── */
+.screen{display:none;position:relative;z-index:1;min-height:100vh;flex-direction:column}
+.screen.active{display:flex}
+
+/* ══════════════════════════════
+   INTRO
+══════════════════════════════ */
+#intro{align-items:center;justify-content:center;text-align:center;padding:40px 20px;
+  background:radial-gradient(ellipse 100% 80% at 50% 20%,#0a1f4e 0%,#07091a 65%);overflow-y:auto}
+.intro-fx{position:absolute;inset:0;overflow:hidden;pointer-events:none}
+.ifx{position:absolute;font-size:24px;opacity:.12;animation:float-p var(--d) ease-in-out infinite alternate}
+@keyframes float-p{0%{transform:translateY(0) rotate(0deg)}100%{transform:translateY(-28px) rotate(12deg)}}
+.shield-wrap{font-size:96px;filter:drop-shadow(0 0 30px #06b6d4) drop-shadow(0 0 60px #06b6d440);animation:spulse 3s ease-in-out infinite;margin-bottom:12px}
+@keyframes spulse{0%,100%{transform:scale(1) rotate(-3deg)}50%{transform:scale(1.08) rotate(3deg)}}
+#intro h1{font-family:'Bangers',cursive;font-size:clamp(58px,12vw,92px);letter-spacing:6px;line-height:1;
+  background:linear-gradient(135deg,#06b6d4,#2563eb,#8b5cf6,#f59e0b);background-size:300%;
+  animation:gshift 4s linear infinite;-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+@keyframes gshift{0%{background-position:0%}100%{background-position:300%}}
+.tagline{font-family:'Fredoka One',cursive;font-size:19px;color:var(--yellow);letter-spacing:8px;margin:10px 0 24px}
+.intro-desc{max-width:540px;margin:0 auto 32px;font-size:16px;line-height:1.8;color:#94a3b8}
+.intro-desc strong{color:var(--cyan)}
+.btn-play{position:relative;overflow:hidden;background:linear-gradient(135deg,#2563eb,#06b6d4);
+  border:none;padding:18px 60px;border-radius:50px;font-family:'Bangers',cursive;font-size:26px;
+  letter-spacing:3px;color:#fff;box-shadow:0 0 40px #2563eb60;transition:transform .2s,box-shadow .2s}
+.btn-play::before{content:'';position:absolute;inset:0;
+  background:linear-gradient(135deg,transparent 40%,rgba(255,255,255,.2) 50%,transparent 60%);
+  transform:translateX(-100%);animation:shimmer 2.5s ease-in-out infinite}
+@keyframes shimmer{0%{transform:translateX(-100%)}60%,100%{transform:translateX(220%)}}
+.btn-play:hover{transform:translateY(-4px) scale(1.04);box-shadow:0 0 60px #2563eb90}
+.cast-row{display:flex;gap:18px;justify-content:center;flex-wrap:wrap;margin-top:44px}
+.cast-card{background:var(--card);border:1.5px solid var(--border);border-radius:18px;padding:16px 20px;
+  text-align:center;min-width:100px;transition:transform .3s,border-color .3s}
+.cast-card:hover{transform:translateY(-6px);border-color:var(--cyan)}
+.cast-emo{font-size:42px;display:block;margin-bottom:6px}
+.cast-name{font-size:11px;font-weight:800;color:var(--muted);letter-spacing:2px;text-transform:uppercase}
+
+/* ══════════════════════════════
+   HUD
+══════════════════════════════ */
+.hud{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;
+  background:rgba(7,9,26,.94);backdrop-filter:blur(10px);border-bottom:1px solid var(--border);
+  padding:10px 20px;position:sticky;top:0;z-index:200}
+.hud-brand{font-family:'Bangers',cursive;font-size:22px;color:var(--cyan);letter-spacing:3px}
+.hud-r{display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+.hud-score{font-family:'Bangers',cursive;font-size:22px;color:var(--yellow)}
+.hp-bar{width:90px;height:10px;background:#1e3354;border-radius:10px;overflow:hidden;display:inline-block;vertical-align:middle}
+.hp-fill{height:100%;background:linear-gradient(90deg,var(--green),#059669);border-radius:10px;transition:width .6s}
+.lvl-chip{background:linear-gradient(135deg,var(--blue),var(--cyan));padding:4px 14px;border-radius:20px;font-size:12px;font-weight:900}
+
+/* ══════════════════════════════
+   CHAPTER SPLASH
+══════════════════════════════ */
+#chSplash{position:fixed;inset:0;z-index:600;display:flex;flex-direction:column;align-items:center;
+  justify-content:center;background:linear-gradient(135deg,#07091a,#0a1f4e);
+  pointer-events:none;opacity:0;transition:opacity .4s}
+#chSplash.show{opacity:1;pointer-events:all}
+.ch-eyebrow{font-family:'Bangers',cursive;font-size:16px;letter-spacing:8px;color:var(--cyan);margin-bottom:10px}
+.ch-big{font-family:'Bangers',cursive;font-size:clamp(36px,9vw,72px);letter-spacing:4px;color:var(--yellow);
+  text-align:center;padding:0 20px;text-shadow:0 0 30px rgba(245,158,11,.4)}
+.ch-rule{width:0;height:3px;background:linear-gradient(90deg,transparent,var(--cyan),transparent);margin:20px auto}
+.ch-rule.expand{animation:expand-rule 1s .3s ease forwards}
+@keyframes expand-rule{to{width:220px}}
+.ch-sub{font-size:15px;color:var(--muted);margin-top:12px;letter-spacing:1px;opacity:0;animation:fade-in .5s .8s ease forwards}
+@keyframes fade-in{to{opacity:1}}
+
+/* ══════════════════════════════
+   DIALOGUE POPUP OVERLAY
+══════════════════════════════ */
+#dlgOverlay{position:fixed;inset:0;z-index:400;
+  background:rgba(0,0,0,.75);backdrop-filter:blur(6px);
+  display:flex;flex-direction:column;align-items:center;justify-content:flex-end;
+  padding:0 16px 32px;pointer-events:none;opacity:0;transition:opacity .35s}
+#dlgOverlay.show{opacity:1;pointer-events:all}
+.dlg-scene-mini{
+  width:100%;max-width:700px;height:180px;border-radius:20px 20px 0 0;overflow:hidden;
+  position:relative;background:linear-gradient(180deg,#0a1a3e,#0d2a50);
+  border:2px solid var(--border);border-bottom:none;flex-shrink:0
+}
+.dlg-scene-chars{display:flex;justify-content:space-between;align-items:flex-end;
+  height:100%;padding:0 32px 16px;position:relative;z-index:2}
+.dlg-char{display:flex;flex-direction:column;align-items:center;gap:4px;
+  animation:char-bob 2.5s ease-in-out infinite}
+.dlg-char:nth-child(2){animation-delay:.6s}
+@keyframes char-bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-7px)}}
+.dlg-sprite{font-size:clamp(44px,7vw,64px);line-height:1;filter:drop-shadow(0 4px 12px rgba(0,0,0,.6))}
+.dlg-sprite.blue{filter:drop-shadow(0 0 10px #06b6d4)}
+.dlg-sprite.green{filter:drop-shadow(0 0 10px #10b981)}
+.dlg-sprite.red{filter:drop-shadow(0 0 10px #ef4444)}
+.dlg-nametag{font-size:10px;font-weight:800;letter-spacing:2px;padding:3px 10px;border-radius:20px;
+  background:rgba(0,0,0,.6);backdrop-filter:blur(4px)}
+/* floating bg icons inside scene */
+.dlg-deco{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.dlg-fi{position:absolute;font-size:18px;opacity:.4;animation:float-p var(--d) ease-in-out infinite alternate}
+
+.dlg-box{width:100%;max-width:700px;background:var(--card);
+  border:1.5px solid var(--border);border-radius:0 0 20px 20px;
+  padding:0;overflow:hidden;flex-shrink:0}
+.dlg-header{display:flex;align-items:center;gap:12px;padding:14px 20px;
+  background:linear-gradient(135deg,#111f3a,#0d1628);border-bottom:1px solid var(--border)}
+.dlg-avatar{width:44px;height:44px;border-radius:50%;background:var(--card2);
+  border:2px solid var(--border);display:flex;align-items:center;justify-content:center;font-size:22px;flex-shrink:0}
+.dlg-spk-name{font-weight:900;font-size:14px;letter-spacing:.5px}
+.dlg-spk-role{font-size:11px;color:var(--muted)}
+.dlg-body{padding:16px 20px 8px;min-height:60px}
+.dlg-text{font-size:15px;line-height:1.8;color:var(--text)}
+.dlg-text em{color:var(--cyan);font-style:normal;font-weight:700}
+.dlg-text strong{color:var(--yellow)}
+.dlg-cursor{display:inline-block;width:2px;height:15px;background:var(--cyan);
+  margin-left:2px;vertical-align:middle;animation:blink .7s infinite}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:0}}
+.dlg-footer{display:flex;justify-content:space-between;align-items:center;
+  padding:10px 20px 16px}
+.dlg-dots{display:flex;gap:6px}
+.dlg-dot{width:8px;height:8px;border-radius:50%;background:var(--border)}
+.dlg-dot.active{background:var(--cyan);box-shadow:0 0 8px var(--cyan)}
+.dlg-next{background:linear-gradient(135deg,var(--blue),var(--cyan));border:none;
+  padding:10px 28px;border-radius:10px;font-family:'Bangers',cursive;font-size:17px;
+  letter-spacing:2px;color:#fff;transition:transform .2s}
+.dlg-next:hover{transform:scale(1.05)}
+
+/* ══════════════════════════════
+   GAME AREA
+══════════════════════════════ */
+#game{background:var(--bg)}
+.g-inner{flex:1;display:flex;flex-direction:column;align-items:center;padding:24px 16px 60px;max-width:860px;margin:0 auto;width:100%}
+
+/* Progress trail */
+.trail{display:flex;align-items:center;gap:6px;width:100%;max-width:760px;margin-bottom:22px}
+.tdot{width:13px;height:13px;border-radius:50%;background:var(--border);border:2px solid var(--border);transition:all .4s;flex-shrink:0}
+.tdot.done{background:var(--green);border-color:var(--green);box-shadow:0 0 8px var(--green)}
+.tdot.cur{background:var(--cyan);border-color:var(--cyan);box-shadow:0 0 12px var(--cyan);transform:scale(1.3)}
+.tline{flex:1;height:2px;background:var(--border);transition:background .4s}
+.tline.done{background:var(--green)}
+.tlabel{font-size:12px;color:var(--muted);white-space:nowrap;margin-left:8px}
+
+/* Scene illustration */
+.scene-ill{width:100%;max-width:760px;border-radius:20px;overflow:hidden;
+  border:2px solid var(--border);box-shadow:0 8px 48px #00000090;margin-bottom:20px;position:relative}
+.scene-bg{width:100%;height:210px;position:relative;overflow:hidden;
+  display:flex;align-items:flex-end;justify-content:space-between;padding:0 28px 18px}
+.scene-bg.bedroom{background:linear-gradient(180deg,#0a1a3e,#0d2a50,#162040)}
+.scene-bg.city{background:linear-gradient(180deg,#030718,#0a0f2e,#111830)}
+.scene-bg.office{background:linear-gradient(180deg,#0d1b0d,#0a2010,#0f1e12)}
+.scene-bg.school{background:linear-gradient(180deg,#00101a,#001828,#00101e)}
+.scene-bg.darkweb{background:linear-gradient(180deg,#100010,#1a0020,#0d000d)}
+.scene-bg.campus{background:linear-gradient(180deg,#061a06,#0a2a0a,#081808)}
+.scene-bg.cafe{background:linear-gradient(180deg,#1a0f00,#2a1800,#1e1200)}
+.scene-bg.city::before,.scene-bg.darkweb::before{content:'';position:absolute;inset:0;
+  background:repeating-linear-gradient(0deg,transparent,transparent 28px,rgba(6,182,212,.06) 28px,rgba(6,182,212,.06) 29px),
+  repeating-linear-gradient(90deg,transparent,transparent 28px,rgba(6,182,212,.06) 28px,rgba(6,182,212,.06) 29px)}
+.scene-bg.darkweb::before{background:repeating-linear-gradient(0deg,transparent,transparent 22px,rgba(139,92,246,.08) 22px,rgba(139,92,246,.08) 23px),
+  repeating-linear-gradient(90deg,transparent,transparent 22px,rgba(139,92,246,.08) 22px,rgba(139,92,246,.08) 23px)}
+.s-chars{display:flex;justify-content:space-between;align-items:flex-end;width:100%;position:relative;z-index:2}
+.s-char{display:flex;flex-direction:column;align-items:center;gap:3px;animation:char-bob 3s ease-in-out infinite}
+.s-char:nth-child(2){animation-delay:.8s}
+.s-sprite{font-size:clamp(46px,7vw,68px);line-height:1;filter:drop-shadow(0 4px 12px rgba(0,0,0,.6))}
+.s-sprite.gl-blue{filter:drop-shadow(0 0 12px #06b6d4)}
+.s-sprite.gl-green{filter:drop-shadow(0 0 12px #10b981)}
+.s-sprite.gl-red{filter:drop-shadow(0 0 12px #ef4444)}
+.s-sprite.gl-yellow{filter:drop-shadow(0 0 12px #f59e0b)}
+.s-tag{font-size:10px;font-weight:800;letter-spacing:2px;padding:3px 9px;border-radius:20px;background:rgba(0,0,0,.55);backdrop-filter:blur(4px)}
+.s-deco{position:absolute;inset:0;pointer-events:none;z-index:1}
+.s-fi{position:absolute;font-size:18px;opacity:.6;animation:float-p var(--d) ease-in-out infinite alternate}
+.s-building{position:absolute;bottom:0;background:linear-gradient(180deg,#0f1f3d,#0a1530);border:1px solid #1e3354;border-bottom:none}
+
+/* Question card */
+.q-card{width:100%;max-width:760px;animation:slide-up .4s ease both}
+@keyframes slide-up{from{opacity:0;transform:translateY(22px)}to{opacity:1;transform:translateY(0)}}
+.q-head{background:linear-gradient(135deg,#1a2744,#0f1628);border:1.5px solid var(--border);
+  border-radius:16px 16px 0 0;padding:16px 22px;border-bottom:2px solid var(--cyan)}
+.q-eyebrow{font-size:11px;color:var(--cyan);letter-spacing:3px;font-weight:700;text-transform:uppercase;margin-bottom:6px}
+.q-text{font-size:16px;font-weight:800;color:var(--yellow);line-height:1.5}
+.q-hint{font-size:12px;color:var(--muted);margin-top:6px}
+.q-body{background:var(--card);border:1.5px solid var(--border);border-top:none;border-radius:0 0 16px 16px;padding:16px}
+.c-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px}
+@media(max-width:520px){.c-grid{grid-template-columns:1fr}}
+
+/* Choice button — toggleable, no reveal on click */
+.c-btn{background:var(--card2);border:2px solid var(--border);border-radius:12px;
+  padding:13px 16px;text-align:left;font-size:14px;font-weight:700;color:var(--text);
+  transition:all .2s;display:flex;align-items:flex-start;gap:10px;position:relative;overflow:hidden}
+.c-btn:not(:disabled):hover{border-color:var(--cyan);background:#162136;transform:translateY(-2px)}
+.c-btn.picked{border-color:var(--cyan)!important;background:rgba(6,182,212,.12)!important;color:var(--cyan)!important}
+.c-btn.picked::after{content:'✓';position:absolute;top:8px;right:10px;font-size:16px;font-weight:900;color:var(--cyan)}
+/* revealed states (after submit) */
+.c-btn.reveal-good{border-color:var(--green)!important;background:rgba(16,185,129,.1)!important;color:var(--green)!important;animation:correct-flash .4s ease}
+.c-btn.reveal-bad{border-color:var(--red)!important;background:rgba(239,68,68,.1)!important;color:var(--red)!important;animation:wrong-shake .3s ease}
+.c-btn.reveal-missed{border-color:var(--yellow)!important;background:rgba(245,158,11,.08)!important;color:var(--yellow)!important}
+@keyframes correct-flash{0%{transform:scale(1)}50%{transform:scale(1.03)}100%{transform:scale(1)}}
+@keyframes wrong-shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
+.c-icon{font-size:22px;flex-shrink:0;margin-top:1px}
+
+.submit-row{display:flex;justify-content:center;padding-top:4px}
+.btn-submit{background:linear-gradient(135deg,var(--blue),var(--cyan));border:none;border-radius:12px;
+  padding:13px 40px;font-family:'Bangers',cursive;font-size:20px;letter-spacing:2px;color:#fff;
+  transition:transform .2s,box-shadow .2s;box-shadow:0 4px 20px #2563eb40}
+.btn-submit:hover{transform:translateY(-2px);box-shadow:0 8px 30px #2563eb70}
+.btn-submit:disabled{opacity:.45;cursor:not-allowed;transform:none;box-shadow:none}
+
+/* Feedback */
+.fb-panel{width:100%;max-width:760px;border-radius:16px;padding:20px 22px;margin-top:14px;
+  display:flex;flex-direction:column;gap:12px;animation:slide-up .3s ease}
+.fb-panel.good{background:rgba(16,185,129,.07);border:2px solid var(--green)}
+.fb-panel.bad{background:rgba(239,68,68,.07);border:2px solid var(--red)}
+.fb-panel.mixed{background:rgba(245,158,11,.07);border:2px solid var(--yellow)}
+.fb-title{font-size:18px;font-weight:900;display:flex;align-items:center;gap:8px}
+.fb-body{font-size:14px;line-height:1.7;color:#cbd5e1}
+.fb-tip{background:rgba(37,99,235,.12);border-left:3px solid var(--blue);border-radius:0 8px 8px 0;
+  padding:10px 14px;font-size:13px;color:#93c5fd;font-style:italic}
+.btn-cont{align-self:flex-end;background:linear-gradient(135deg,var(--blue),var(--cyan));border:none;
+  border-radius:10px;padding:12px 28px;font-family:'Bangers',cursive;font-size:18px;letter-spacing:2px;
+  color:#fff;transition:transform .2s}
+.btn-cont:hover{transform:translateY(-2px)}
+
+/* ══════════════════════════════
+   PRAISE / LEVEL COMPLETE SCREEN
+══════════════════════════════ */
+#praise{position:fixed;inset:0;z-index:500;display:flex;flex-direction:column;align-items:center;
+  justify-content:center;text-align:center;padding:40px 20px;
+  background:radial-gradient(ellipse 80% 70% at 50% 40%,#0a2040 0%,#07091a 70%);
+  pointer-events:none;opacity:0;transition:opacity .4s;overflow-y:auto}
+#praise.show{opacity:1;pointer-events:all}
+.praise-confetti{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.conf{position:absolute;top:-10px;width:10px;height:10px;border-radius:2px;animation:fall var(--fd) linear var(--fd2) infinite}
+@keyframes fall{0%{transform:translateY(-10px) rotate(0deg);opacity:1}100%{transform:translateY(110vh) rotate(720deg);opacity:0}}
+.praise-badge-glow{font-size:80px;animation:badge-pop .6s cubic-bezier(.34,1.56,.64,1) both;
+  filter:drop-shadow(0 0 30px var(--yellow));margin-bottom:12px}
+@keyframes badge-pop{0%{transform:scale(0) rotate(-30deg)}100%{transform:scale(1) rotate(0deg)}}
+.praise-title{font-family:'Bangers',cursive;font-size:clamp(36px,8vw,60px);letter-spacing:4px;
+  background:linear-gradient(135deg,var(--yellow),var(--cyan));
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;
+  margin-bottom:8px}
+.praise-sub{font-family:'Fredoka One',cursive;font-size:18px;color:var(--cyan);margin-bottom:16px;letter-spacing:1px}
+.praise-msg{font-size:16px;color:#94a3b8;max-width:480px;line-height:1.7;margin-bottom:24px}
+.praise-badge-card{background:var(--card);border:2px solid var(--yellow);border-radius:18px;
+  padding:16px 28px;display:inline-flex;align-items:center;gap:14px;margin-bottom:28px;
+  box-shadow:0 0 30px rgba(245,158,11,.2)}
+.pbc-icon{font-size:36px}
+.pbc-text{text-align:left}
+.pbc-title{font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:2px}
+.pbc-name{font-size:18px;font-weight:900;color:var(--yellow)}
+.praise-tip{background:rgba(6,182,212,.08);border:1px solid rgba(6,182,212,.3);border-radius:12px;
+  padding:12px 18px;font-size:14px;color:var(--cyan);max-width:480px;margin-bottom:28px;line-height:1.6}
+.praise-lesson{background:var(--card);border:1.5px solid var(--border);border-radius:12px;
+  padding:12px 18px;max-width:480px;font-size:14px;color:#cbd5e1;line-height:1.7;margin-bottom:28px;text-align:left}
+.praise-lesson strong{color:var(--yellow)}
+.btn-next-lvl{background:linear-gradient(135deg,var(--blue),var(--cyan));border:none;
+  padding:16px 50px;border-radius:50px;font-family:'Bangers',cursive;font-size:24px;
+  letter-spacing:3px;color:#fff;box-shadow:0 0 30px #2563eb50;transition:transform .2s}
+.btn-next-lvl:hover{transform:scale(1.05)}
+
+/* ══════════════════════════════
+   EMAIL MINI-GAME
+══════════════════════════════ */
+.email-win{background:#f8fafc;border-radius:16px;overflow:hidden;border:3px solid var(--border);margin-bottom:14px}
+.ew-bar{background:#e2e8f0;padding:10px 16px;display:flex;align-items:center;gap:8px;border-bottom:2px solid #cbd5e1}
+.ew-dot{width:12px;height:12px;border-radius:50%}
+.ew-meta{background:#fff;padding:12px 18px;border-bottom:1px solid #e2e8f0;font-family:monospace;font-size:12px;color:#1e293b}
+.ew-lbl{font-weight:800;color:#475569}
+.ew-body{background:#fff;padding:16px 18px;font-size:13px;color:#1e293b;line-height:1.8;font-family:monospace;max-height:180px;overflow-y:auto;white-space:pre-wrap}
+
+/* ══════════════════════════════
+   PASSWORD MINI-GAME
+══════════════════════════════ */
+.pwd-wrap{padding:20px;background:var(--card2);border-radius:14px;margin-bottom:14px}
+.pwd-in{width:100%;background:var(--card);border:2px solid var(--border);border-radius:10px;
+  padding:14px 16px;color:var(--text);font-size:19px;font-weight:700;letter-spacing:2px;outline:none;transition:border .2s}
+.pwd-in:focus{border-color:var(--cyan)}
+.str-bar{height:10px;background:#1e3354;border-radius:10px;overflow:hidden;margin:12px 0 6px}
+.str-fill{height:100%;border-radius:10px;transition:width .5s,background .5s}
+.str-lbl{font-size:13px;font-weight:800;margin-bottom:12px}
+.rules-row{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:16px}
+.rpill{background:var(--card);border:2px solid var(--border);border-radius:20px;padding:5px 12px;
+  font-size:12px;font-weight:700;color:var(--muted);transition:all .3s;display:flex;align-items:center;gap:5px}
+.rpill.met{border-color:var(--green);color:var(--green);background:rgba(16,185,129,.08);box-shadow:0 0 8px rgba(16,185,129,.2)}
+
+/* ══════════════════════════════
+   URL MINI-GAME
+══════════════════════════════ */
+.url-opt{background:var(--card2);border:2px solid var(--border);border-radius:12px;
+  padding:14px 18px;font-family:monospace;font-size:14px;color:var(--text);
+  transition:all .2s;display:flex;align-items:center;gap:8px;word-break:break-all;margin-bottom:10px}
+.url-opt:not(.answered):hover{border-color:var(--cyan);transform:translateX(4px);cursor:pointer}
+.url-opt.safe-ok{border-color:var(--green)!important;background:rgba(16,185,129,.1)!important;color:var(--green)!important}
+.url-opt.fake-no{border-color:var(--red)!important;background:rgba(239,68,68,.1)!important;color:var(--red)!important}
+.proto-https{color:var(--green);font-weight:900}
+.proto-http{color:var(--red);font-weight:900}
+
+/* ══════════════════════════════
+   CHAT MINI-GAME
+══════════════════════════════ */
+.chat-win{background:#f0f2f5;border-radius:14px;overflow:hidden;border:3px solid var(--border);margin-bottom:14px}
+.chat-hdr{background:#1877f2;padding:12px 16px;display:flex;align-items:center;gap:10px}
+.chat-hdr-name{font-weight:800;color:#fff;font-size:15px}
+.chat-msgs{padding:14px;display:flex;flex-direction:column;gap:10px;max-height:200px;overflow-y:auto}
+.chat-msg{max-width:80%;padding:10px 14px;border-radius:12px;font-size:14px;line-height:1.5}
+.chat-msg.them{background:#fff;color:#1e293b;align-self:flex-start;border-radius:12px 12px 12px 2px}
+.chat-sender{font-size:11px;color:#64748b;font-weight:700;margin-bottom:3px}
+
+/* ══════════════════════════════
+   RESULTS SCREEN
+══════════════════════════════ */
+#results{align-items:center;justify-content:flex-start;padding:40px 20px 60px;text-align:center;
+  background:radial-gradient(ellipse 100% 70% at 50% 30%,#0a1f4e 0%,#07091a 65%);overflow-y:auto}
+.res-trophy{font-size:88px;animation:tbounce 1s ease-in-out infinite alternate;display:block;margin-bottom:12px}
+@keyframes tbounce{0%{transform:scale(1) rotate(-5deg)}100%{transform:scale(1.1) rotate(5deg)}}
+#resTitle{font-family:'Bangers',cursive;font-size:clamp(38px,8vw,60px);letter-spacing:4px;
+  background:linear-gradient(135deg,var(--yellow),var(--cyan));
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;margin-bottom:8px}
+.res-sub{font-size:16px;color:var(--muted);max-width:500px;margin:0 auto 28px;line-height:1.7}
+.res-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;max-width:480px;margin:0 auto 32px;width:100%}
+.res-card{background:var(--card);border:1.5px solid var(--border);border-radius:16px;padding:18px 10px;
+  animation:cpop .5s ease var(--d) both}
+@keyframes cpop{from{opacity:0;transform:scale(.8) translateY(16px)}to{opacity:1;transform:scale(1) translateY(0)}}
+.res-val{font-family:'Bangers',cursive;font-size:44px;color:var(--yellow)}
+.res-lbl{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:2px;margin-top:3px}
+.badges-wrap{max-width:600px;margin:0 auto 32px;width:100%}
+.badges-hd{font-family:'Fredoka One',cursive;font-size:20px;color:var(--cyan);margin-bottom:14px}
+.badges-row{display:flex;flex-wrap:wrap;gap:12px;justify-content:center}
+.badge-c{background:var(--card);border:2px solid var(--border);border-radius:14px;
+  padding:14px 16px;display:flex;flex-direction:column;align-items:center;gap:5px;
+  min-width:96px;animation:cpop .5s ease var(--d) both}
+.badge-c.earned{border-color:var(--yellow);box-shadow:0 0 18px rgba(245,158,11,.18);background:rgba(245,158,11,.04)}
+.badge-c.earned:hover{transform:translateY(-5px) rotate(-3deg);transition:.3s}
+.badge-ico{font-size:34px}
+.badge-nm{font-size:11px;font-weight:800;color:var(--muted);text-align:center;letter-spacing:1px}
+.badge-c.earned .badge-nm{color:var(--yellow)}
+.recap-box{max-width:580px;width:100%;margin:0 auto 28px;background:var(--card);border:1.5px solid var(--border);border-radius:18px;padding:22px;text-align:left}
+.recap-hd{font-family:'Fredoka One',cursive;font-size:17px;color:var(--cyan);margin-bottom:12px;text-align:center}
+.recap-row{display:flex;align-items:center;gap:10px;padding:7px 0;border-bottom:1px solid var(--border)}
+.recap-row:last-child{border-bottom:none}
+.recap-chk{font-size:18px}
+.recap-t{font-size:13px;color:var(--muted)}
+.recap-t strong{color:var(--text)}
+.res-btns{display:flex;gap:14px;justify-content:center;flex-wrap:wrap}
+.btn-again{background:linear-gradient(135deg,var(--blue),var(--cyan));border:none;
+  padding:15px 40px;border-radius:50px;font-family:'Bangers',cursive;font-size:22px;letter-spacing:3px;color:#fff;transition:transform .2s}
+.btn-again:hover{transform:scale(1.04)}
+.btn-home-r{background:transparent;border:2px solid var(--border);padding:15px 34px;border-radius:50px;
+  font-family:'Bangers',cursive;font-size:22px;letter-spacing:2px;color:var(--muted);transition:all .2s}
+.btn-home-r:hover{border-color:var(--cyan);color:var(--cyan)}
+
+/* ── misc ── */
+.score-pop{position:fixed;top:58px;right:20px;z-index:300;font-family:'Bangers',cursive;font-size:26px;
+  color:var(--yellow);text-shadow:0 0 18px var(--yellow);pointer-events:none;animation:score-fly 1.5s ease forwards}
+@keyframes score-fly{0%{opacity:1;transform:translateY(0)}100%{opacity:0;transform:translateY(-56px)}}
+.dmg-flash{animation:dflash .4s ease}
+@keyframes dflash{0%,100%{opacity:1}50%{opacity:.3;filter:hue-rotate(120deg)}}
+@media(max-width:600px){.c-grid{grid-template-columns:1fr}.res-grid{grid-template-columns:1fr 1fr}.hud-brand{font-size:16px}.scene-bg{height:160px}}
+</style>
+</head>
+<body>
+<canvas id="bgCanvas"></canvas>
+
+<!-- CHAPTER SPLASH -->
+<div id="chSplash">
+  <div class="ch-eyebrow" id="chEye">CHAPTER 1</div>
+  <div class="ch-big" id="chBig">The New Laptop</div>
+  <div class="ch-rule" id="chRule"></div>
+  <div class="ch-sub" id="chSub">Ryan's story begins...</div>
+</div>
+
+<!-- DIALOGUE OVERLAY -->
+<div id="dlgOverlay">
+  <div class="dlg-scene-mini" id="dlgScene">
+    <div class="dlg-deco" id="dlgDeco"></div>
+    <div class="dlg-scene-chars">
+      <div class="dlg-char"><div class="dlg-sprite" id="dlgLeftSprite">👦</div><div class="dlg-nametag" id="dlgLeftName">Ryan</div></div>
+      <div class="dlg-char"><div class="dlg-sprite" id="dlgRightSprite">👨‍💻</div><div class="dlg-nametag" id="dlgRightName">Uncle Ben</div></div>
+    </div>
+  </div>
+  <div class="dlg-box">
+    <div class="dlg-header">
+      <div class="dlg-avatar" id="dlgAvatar">👦</div>
+      <div><div class="dlg-spk-name" id="dlgName" style="color:#06b6d4">Ryan</div><div class="dlg-spk-role" id="dlgRole">Curious 12-year-old</div></div>
+    </div>
+    <div class="dlg-body"><div class="dlg-text" id="dlgText"></div></div>
+    <div class="dlg-footer">
+      <div class="dlg-dots" id="dlgDots"></div>
+      <button class="dlg-next" id="dlgNextBtn" onclick="dlgNext()">Next ›</button>
+    </div>
+  </div>
+</div>
+
+<!-- PRAISE OVERLAY -->
+<div id="praise">
+  <div class="praise-confetti" id="confetti"></div>
+  <div class="praise-badge-glow" id="praiseBadgeIcon">🏅</div>
+  <div class="praise-title" id="praiseTitle">Level Complete!</div>
+  <div class="praise-sub" id="praiseSub">Well done, Ryan!</div>
+  <div class="praise-msg" id="praiseMsg"></div>
+  <div class="praise-badge-card" id="praiseBadgeCard">
+    <div class="pbc-icon" id="pbcIcon">🏅</div>
+    <div class="pbc-text"><div class="pbc-title">Badge Earned</div><div class="pbc-name" id="pbcName">–</div></div>
+  </div>
+  <div class="praise-lesson" id="praiseLesson"></div>
+  <div class="praise-tip" id="praiseTip"></div>
+  <button class="btn-next-lvl" onclick="closePraise()">⚡ Next Level</button>
+</div>
+
+<!-- INTRO SCREEN -->
+<div id="intro" class="screen active">
+  <div class="intro-fx" id="introFx"></div>
+  <div class="shield-wrap">🛡️</div>
+  <h1>CYBER GUARDIAN</h1>
+  <div class="tagline">LEARN · PLAY · PROTECT</div>
+  <p class="intro-desc">Follow <strong>Ryan</strong> — a curious 12-year-old — on an epic 5-year adventure through the digital world. Guided by <strong>Uncle Ben</strong>, he'll face hackers, phishers, ransomware, fake sites & social engineers across <strong>10 action-packed chapters</strong>. Every choice shapes his destiny.</p>
+  <button class="btn-play" onclick="startGame()">▶ &nbsp;BEGIN THE JOURNEY</button>
+  <div class="cast-row">
+    <div class="cast-card"><span class="cast-emo">👦</span><div class="cast-name">Ryan, 12</div></div>
+    <div class="cast-card"><span class="cast-emo">👨‍💻</span><div class="cast-name">Uncle Ben</div></div>
+    <div class="cast-card"><span class="cast-emo">😈</span><div class="cast-name">The Hacker</div></div>
+    <div class="cast-card"><span class="cast-emo">🤖</span><div class="cast-name">ARIA A.I.</div></div>
+    <div class="cast-card"><span class="cast-emo">👩‍🎓</span><div class="cast-name">Ryan, 17</div></div>
+    <div class="cast-card"><span class="cast-emo">💀</span><div class="cast-name">Ransomware</div></div>
+  </div>
+</div>
+
+<!-- GAME SCREEN -->
+<div id="game" class="screen">
+  <div class="hud">
+    <div class="hud-brand">🛡️ CyberGuardian</div>
+    <div class="hud-r">
+      <span>⭐</span><span class="hud-score" id="scoreDisp">0</span>
+      <span style="font-size:16px">❤️</span><div class="hp-bar"><div class="hp-fill" id="hpFill" style="width:100%"></div></div>
+      <div class="lvl-chip" id="lvlChip">CH 1</div>
+    </div>
+  </div>
+  <div class="g-inner">
+    <div class="trail" id="trailWrap"></div>
+    <div id="sceneContainer"></div>
+  </div>
+</div>
+
+<!-- RESULTS SCREEN -->
+<div id="results" class="screen">
+  <span class="res-trophy" id="resTrophy">🏆</span>
+  <h2 id="resTitle">Mission Complete!</h2>
+  <p class="res-sub" id="resSub"></p>
+  <div class="res-grid">
+    <div class="res-card" style="--d:.1s"><div class="res-val" id="rScore">0</div><div class="res-lbl">Score</div></div>
+    <div class="res-card" style="--d:.2s"><div class="res-val" id="rCorrect">0</div><div class="res-lbl">Correct</div></div>
+    <div class="res-card" style="--d:.3s"><div class="res-val" id="rBadges">0</div><div class="res-lbl">Badges</div></div>
+  </div>
+  <div class="badges-wrap"><div class="badges-hd">🏅 Ryan's Badges</div><div class="badges-row" id="badgesRow"></div></div>
+  <div class="recap-box" id="recapBox"></div>
+  <div class="res-btns">
+    <button class="btn-again" onclick="startGame()">▶ Play Again</button>
+    <button class="btn-home-r" onclick="showScreen('intro')">🏠 Home</button>
+  </div>
+</div>
+
+<script>
+/* ══════════════════════════════
+   CANVAS BG
+══════════════════════════════ */
+const cv=document.getElementById('bgCanvas'),cx=cv.getContext('2d');
+let W,H,pts=[];
+function rz(){W=cv.width=innerWidth;H=cv.height=innerHeight}
+rz();addEventListener('resize',rz);
+for(let i=0;i<60;i++)pts.push({x:Math.random()*1920,y:Math.random()*1080,vx:(Math.random()-.5)*.28,vy:(Math.random()-.5)*.28,r:Math.random()*1.5+.4,a:Math.random()});
+(function loop(){cx.clearRect(0,0,W,H);pts.forEach(p=>{p.x=(p.x+p.vx+W)%W;p.y=(p.y+p.vy+H)%H;p.a=.25+.45*Math.abs(Math.sin(Date.now()/3000+p.r));cx.beginPath();cx.arc(p.x*W/1920,p.y*H/1080,p.r,0,Math.PI*2);cx.fillStyle=`rgba(6,182,212,${p.a})`;cx.fill()});requestAnimationFrame(loop)})();
+
+/* ══════════════════════════════
+   STATE
+══════════════════════════════ */
+let score=0,hp=100,si=0,correctCount=0,earned=new Set();
+let dlgLines=[],dlgIdx=0,dlgOnDone=null;
+let mcPicked=new Set(), flagPicked=new Set(), urlRound=0,urlOk=0;
+let lastWasGood=false, lastBadge=null;
+
+/* ══════════════════════════════
+   STORY DATA
+══════════════════════════════ */
+const STORY=[
+ {ch:1,chTitle:"The New Laptop",chSub:"Ryan's adventure begins...",type:'mc',
+  scene:{bg:'bedroom',left:{e:'👦',n:'Ryan, 12',gl:''},right:{e:'💻',n:'New Laptop',gl:'gl-blue'}},
+  fis:[{e:'⭐',s:'left:38%;top:14%;--d:2.5s'},{e:'🎮',s:'left:18%;top:28%;--d:3.4s'},{e:'🌐',s:'right:22%;top:18%;--d:2.8s'}],
+  dialogs:[
+    {spk:'👦',name:'Ryan',role:'Curious 12-year-old',col:'#06b6d4',text:`It's finally here — my very own laptop! I can't wait to explore everything online. Games, videos, new friends... <em>the whole internet is mine!</em>`},
+    {spk:'👦',name:'Ryan',role:'Curious 12-year-old',col:'#06b6d4',text:`Wait — a pop-up just appeared on my screen! It says I've won something really big... should I click it? <strong>Uncle Ben always says to be careful...</strong>`}
+  ],
+  qLabel:'🎯 Your Decision',
+  q:'🎉 A pop-up says: "CONGRATULATIONS! You are our 1,000,000th visitor! Click HERE to claim your FREE iPhone 15 Pro!" What should Ryan do?',
+  qHint:'Select the best answer, then click Submit.',
+  multi:false,
+  choices:[
+    {icon:'🖱️',text:'Click it immediately — sounds amazing!',correct:false,fb:'❌ Prize pop-ups are <strong>always scams</strong> designed to install malware or steal info. Ryan\'s computer now has spyware!',tip:'Legitimate companies never give prizes through random pop-ups.'},
+    {icon:'🚫',text:'Close the pop-up immediately',correct:true,fb:'✅ Smart move! Ryan recognized this classic "prize scam." Closing it immediately was the safest choice.',tip:'If it sounds too good to be true, it IS too good to be true. Always close suspicious pop-ups.'},
+    {icon:'📤',text:'Share it with friends — they can win too!',correct:false,fb:'❌ Sharing a scam spreads harm to your friends! Always verify before sharing anything suspicious online.',tip:'Never forward suspicious messages — you might accidentally scam someone you care about.'},
+    {icon:'🔍',text:'Enter your email to "verify" the win',correct:false,fb:'❌ Entering your email hands scammers a direct line to send more phishing attacks!',tip:'Pop-ups asking for personal info are phishing traps. Never enter details in pop-ups.'},
+  ],
+  badge:{id:'alert',icon:'🚨',name:'Threat Spotter'},
+  praiseTitle:'Amazing Instincts, Ryan!',praiseSub:'Chapter 1 Complete ⭐',
+  praiseMsg:`Ryan spotted his very first cyber trap on day one with his new laptop! That's the kind of sharp thinking that builds real digital safety.`,
+  praiseLesson:`<strong>What Ryan learned:</strong> Pop-up prizes are ALWAYS scams. No real company gives away iPhones through random browser pop-ups. Real offers come through official channels.`,
+  praiseTip:`💡 Rule #1 of the internet: If something seems too good to be true, it is.`},
+
+ {ch:2,chTitle:"Uncle Ben Arrives",chSub:"A mentor appears...",type:'mc',
+  scene:{bg:'office',left:{e:'👨‍💻',n:'Uncle Ben',gl:'gl-green'},right:{e:'👦',n:'Ryan',gl:''}},
+  fis:[{e:'🔒',s:'left:14%;top:12%;--d:2s'},{e:'🛡️',s:'right:18%;top:22%;--d:3s'},{e:'💡',s:'left:45%;top:8%;--d:2.6s'}],
+  dialogs:[
+    {spk:'👨‍💻',name:'Uncle Ben',role:'Cybersecurity Expert',col:'#10b981',text:`Ryan! I heard about that pop-up. You did the right thing closing it. In the cyber world, attackers use tricks called <em>Social Engineering</em> — they exploit your curiosity, greed, and fear.`},
+    {spk:'👨‍💻',name:'Uncle Ben',role:'Cybersecurity Expert',col:'#10b981',text:`I want to teach you to think like a defender. Let's start with the most fundamental habit: <strong>Cyber Hygiene</strong>. It's the foundation of staying safe online!`}
+  ],
+  qLabel:'🧹 Cyber Hygiene Challenge',
+  q:'Uncle Ben asks: "What is the MOST important rule of cyber hygiene for Ryan\'s new laptop?"',
+  qHint:'Think carefully — pick the single best habit, then Submit.',
+  multi:false,
+  choices:[
+    {icon:'🔄',text:'Keep your software and OS always updated',correct:true,fb:'✅ Exactly! Updates patch security vulnerabilities. Hackers constantly exploit outdated software — patching is your shield!',tip:'Enable automatic updates on all devices. Most cyberattacks exploit known vulnerabilities that already have patches.'},
+    {icon:'🔑',text:'Use the same strong password everywhere so you never forget',correct:false,fb:'❌ Using the same password everywhere is dangerous! If one site is breached, ALL your accounts are compromised.',tip:'Use a unique password for every account. Consider a password manager like Bitwarden.'},
+    {icon:'📵',text:'Never use public WiFi for anything, ever',correct:false,fb:'⚠️ Partially right — public WiFi is risky — but the MOST important habit is keeping software updated. Public WiFi can be used safely with a VPN.',tip:'Use a VPN on public WiFi to encrypt your traffic and stay safe.'},
+    {icon:'🛡️',text:'Install antivirus and never open any files',correct:false,fb:'⚠️ Antivirus helps, but refusing all files is impractical. Updates + antivirus + cautious behavior together create strong protection.',tip:'Layered security: updates + antivirus + good habits = strong defense.'},
+  ],
+  badge:{id:'hygiene',icon:'🧹',name:'Hygiene Hero'},
+  praiseTitle:'Uncle Ben is Impressed!',praiseSub:'Chapter 2 Complete 🧹',
+  praiseMsg:`Ryan picked up his first real cybersecurity lesson! Uncle Ben says: "A patched system is like wearing a seatbelt — the most important protection you can have."`,
+  praiseLesson:`<strong>What Ryan learned:</strong> Outdated software is the #1 way hackers get in. Automatic updates close those doors before attackers can walk through them.`,
+  praiseTip:`💡 Set all your devices to auto-update tonight. It takes 2 minutes and could save you years of headaches.`},
+
+ {ch:3,chTitle:"The Phishing Trap",chSub:"Ryan's email is being attacked...",type:'phishing',
+  scene:{bg:'bedroom',left:{e:'👦',n:'Ryan, 13',gl:''},right:{e:'📧',n:'Inbox — 1 New',gl:'gl-blue'}},
+  fis:[{e:'🎣',s:'right:15%;top:10%;--d:2.2s'},{e:'⚠️',s:'left:25%;top:18%;--d:3.1s'},{e:'📧',s:'right:30%;top:30%;--d:2.7s'}],
+  dialogs:[
+    {spk:'👦',name:'Ryan',role:'One year later, age 13',col:'#06b6d4',text:`Uncle Ben has been teaching me a lot this year. Today I opened my email and found something that looks... official? It's supposedly from PayPal...`},
+    {spk:'👨‍💻',name:'Uncle Ben',role:'Cybersecurity Expert',col:'#10b981',text:`Ryan — before you click ANYTHING, we need to analyse this email together. Phishing emails try to look real. <em>Check every detail carefully</em>. Can you spot all the red flags?`}
+  ],
+  badge:{id:'phish',icon:'🎣',name:'Phish Buster'},
+  praiseTitle:'Expert Phish Detector!',praiseSub:'Chapter 3 Complete 🎣',
+  praiseMsg:`Ryan just did what even many adults can't — he carefully analyzed a phishing email and found the traps before clicking! Uncle Ben is very proud.`,
+  praiseLesson:`<strong>What Ryan learned:</strong> Phishing emails create urgency and fear to make you act fast without thinking. Always slow down, check the sender, look for typos, and verify links before clicking.`,
+  praiseTip:`💡 When in doubt, go directly to the company's official website — NEVER use links in suspicious emails.`},
+
+ {ch:4,chTitle:"The Password Forge",chSub:"Forging an unbreakable password...",type:'password',
+  scene:{bg:'school',left:{e:'🧑',n:'Ryan, 14',gl:''},right:{e:'👨‍💻',n:'Uncle Ben',gl:'gl-green'}},
+  fis:[{e:'🔑',s:'left:20%;top:14%;--d:2.5s'},{e:'🔐',s:'right:22%;top:22%;--d:3s'},{e:'💪',s:'left:44%;top:8%;--d:2.8s'}],
+  dialogs:[
+    {spk:'👨‍💻',name:'Uncle Ben',role:'Cybersecurity Expert',col:'#10b981',text:`Ryan, you're signing up for your school's coding portal. Before you create a password, I want you to understand something critical.`},
+    {spk:'👨‍💻',name:'Uncle Ben',role:'Cybersecurity Expert',col:'#10b981',text:`A hacker's computer can crack "password123" in <strong>under 1 second</strong>. But a 14-character random passphrase? <em>Centuries</em>. Length is strength. Now let's see what you can create!`}
+  ],
+  badge:{id:'pwd',icon:'🔐',name:'Password Pro'},
+  praiseTitle:'Unbreakable Password Forged!',praiseSub:'Chapter 4 Complete 🔐',
+  praiseMsg:`Ryan just created a password that would take a supercomputer centuries to crack! Uncle Ben says this skill will protect Ryan for life.`,
+  praiseLesson:`<strong>What Ryan learned:</strong> Password strength comes from length + variety. Use 12+ characters, mix uppercase, lowercase, numbers, and symbols. Never reuse passwords across accounts!`,
+  praiseTip:`💡 Try a passphrase: "PurpleDragon$Eats!Pizza42" — easier to remember AND stronger than random characters.`},
+
+ {ch:5,chTitle:"The Counterfeit Web",chSub:"ARIA teaches website detection...",type:'url',
+  scene:{bg:'city',left:{e:'🧑',n:'Ryan, 14',gl:''},right:{e:'🤖',n:'ARIA A.I.',gl:'gl-blue'}},
+  fis:[{e:'🔍',s:'left:15%;top:12%;--d:2.8s'},{e:'💻',s:'right:20%;top:28%;--d:3.2s'},{e:'🌐',s:'left:42%;top:8%;--d:2.4s'}],
+  dialogs:[
+    {spk:'🤖',name:'ARIA A.I.',role:"Uncle Ben's Security Assistant",col:'#8b5cf6',text:`Hello Ryan! I'm ARIA — Uncle Ben's AI security assistant. He's asked me to train you on <em>fake websites</em> — a technique called Pharming.`},
+    {spk:'🤖',name:'ARIA A.I.',role:"Uncle Ben's Security Assistant",col:'#8b5cf6',text:`Cybercriminals clone real websites to steal your login credentials and payment data. I'll show you 3 URL pairs — <strong>identify the REAL safe one each time!</strong> Click the correct URL to answer.`}
+  ],
+  badge:{id:'url',icon:'🌐',name:'URL Detective'},
+  praiseTitle:'URL Detective Certified!',praiseSub:'Chapter 5 Complete 🌐',
+  praiseMsg:`ARIA reports: "Ryan's URL threat-detection accuracy is exceptional!" Uncle Ben says this skill alone can prevent most online scams.`,
+  praiseLesson:`<strong>What Ryan learned:</strong> Always check: 1) https:// present, 2) Exact domain spelling, 3) No extra words in the domain. Fake sites prey on split-second inattention.`,
+  praiseTip:`💡 Bookmark your important sites (bank, email, shopping) so you always go directly — never through links.`},
+
+ {ch:6,chTitle:"The Stranger Online",chSub:"Someone's trying to trick Ryan...",type:'social',
+  scene:{bg:'darkweb',left:{e:'🧑',n:'Ryan, 15',gl:''},right:{e:'😈',n:'"XGamer99"',gl:'gl-red'}},
+  fis:[{e:'💬',s:'left:28%;top:10%;--d:2s'},{e:'⚠️',s:'right:18%;top:22%;--d:2.7s'},{e:'🕵️',s:'left:44%;top:6%;--d:3.2s'}],
+  dialogs:[
+    {spk:'😈',name:'"XGamer99"',role:'Unknown — Gaming Forum',col:'#ef4444',text:`"Hey Ryan! I saw your Valorant clips — you're INSANE! I'm a recruiter for ProGamer House. We want YOU on our team! 🎮"`},
+    {spk:'👦',name:'Ryan',role:'Age 15 — suspicious but tempted',col:'#f59e0b',text:`Whoa... a professional gaming team wants ME? Uncle Ben always warned me about strangers online asking for things. But... what if this is real? <em>What should I do?</em>`}
+  ],
+  qLabel:'🕵️ Social Engineering Alert',
+  q:'XGamer99 says: "Just send me your Discord email + password to join our private server. Hurry, spots are limited!" How does Ryan respond?',
+  qHint:'Select ALL responses that are smart. Multiple correct answers — pick them all, then Submit.',
+  multi:true,
+  choices:[
+    {icon:'🔑',text:"Send your Discord login — this could be Ryan's big break!",correct:false,fb:'❌ NEVER share your passwords with anyone, ever! This is credential harvesting. "XGamer99" will hijack the account and scam others.',tip:'Legitimate organizations NEVER ask for your password. If they do, it\'s 100% a scam.'},
+    {icon:'🔍',text:'Research "ProGamer House" independently and find their official contact',correct:true,fb:'✅ Smart! Legitimate recruiters have official channels. Google the organization, find their real website, verify them.',tip:'Always verify the identity of anyone asking for sensitive info. Real opportunities don\'t require bypassing security.'},
+    {icon:'📧',text:'Ask them to send an official email from their company domain',correct:true,fb:'✅ Good! Asking for official communication shifts to a verifiable channel. A real company will have a legit domain email.',tip:'Company emails (name@progamerhouse.com) are much harder to fake than social media accounts.'},
+    {icon:'🚫',text:'Block and report them — this is clearly a credential scam',correct:true,fb:'✅ Excellent! Reporting prevents this scammer from victimizing other gamers. Protecting the community matters!',tip:'Most platforms have reporting tools for scam accounts. Use them — you could save someone else.'},
+  ],
+  badge:{id:'social',icon:'🕵️',name:'Social Spy'},
+  praiseTitle:'Social Engineer Defeated!',praiseSub:'Chapter 6 Complete 🕵️',
+  praiseMsg:`Ryan didn't fall for the gaming recruiter scam! Uncle Ben says this is one of the most common tricks targeting teenagers online — and Ryan handled it perfectly.`,
+  praiseLesson:`<strong>What Ryan learned:</strong> Social engineers exploit excitement and urgency. A real gaming house NEVER needs your password. Always verify through official channels before trusting anyone online.`,
+  praiseTip:`💡 The golden rule: No legitimate service ever needs your password. Anyone who asks for it is a scammer — full stop.`},
+
+ {ch:7,chTitle:"The Coffee Shop Hack",chSub:"Public WiFi is a battlefield...",type:'mc',
+  scene:{bg:'cafe',left:{e:'👩‍🎓',n:'Ryan, 16',gl:''},right:{e:'☕',n:'CyberCafe WiFi',gl:'gl-yellow'}},
+  fis:[{e:'📶',s:'left:18%;top:12%;--d:2.3s'},{e:'🕵️',s:'right:14%;top:22%;--d:3.1s'},{e:'📱',s:'left:42%;top:8%;--d:2.6s'}],
+  dialogs:[
+    {spk:'👩‍🎓',name:'Ryan, 16',role:'High school senior',col:'#f59e0b',text:`I'm at the coffee shop studying for finals, connected to their free WiFi. My banking app just pinged — low balance alert! I should check it.`},
+    {spk:'👦',name:'Ryan',role:'Remembering Uncle Ben\'s advice',col:'#06b6d4',text:`Wait — Uncle Ben always says: <em>"Public WiFi is like shouting your secrets in a crowded room."</em> Hackers can intercept unprotected traffic. What's the safest way to handle this?`}
+  ],
+  qLabel:'📶 WiFi Safety Decision',
+  q:"Ryan needs to check his bank balance at the coffee shop. What's the safest option?",
+  qHint:'There may be more than one right answer. Pick all that work, then Submit.',
+  multi:true,
+  choices:[
+    {icon:'📱',text:"Switch to mobile data (4G/5G) and use the bank's official app",correct:true,fb:"✅ Perfect! Mobile data creates an encrypted tunnel between your phone and your carrier — far safer than public WiFi.",tip:'Always use mobile data OR a trusted VPN for financial transactions. Never trust "Free WiFi" for sensitive activities.'},
+    {icon:'🌐',text:'Use the free WiFi — bank website has HTTPS so it\'s safe',correct:false,fb:"❌ HTTPS alone doesn't protect against Man-in-the-Middle attacks on rogue WiFi hotspots that mimic legitimate networks.",tip:'A hacker can create a fake "CoffeCafe_WiFi" hotspot that intercepts all traffic, even on some HTTPS connections.'},
+    {icon:'💻',text:'Open the laptop on WiFi and log into internet banking',correct:false,fb:'❌ Logging into banking on public WiFi is very risky. Packet sniffers and rogue hotspots can capture session cookies.',tip:'Session hijacking on public WiFi is a real attack — never use banking on untrusted networks without a VPN.'},
+    {icon:'🔒',text:'Connect to WiFi but activate a trusted VPN first, then bank',correct:true,fb:'✅ Also correct! A reputable no-log VPN encrypts your traffic end-to-end, making public WiFi much safer.',tip:'Use ProtonVPN or Mullvad. Free VPNs often sell your data — worse than the risk you\'re trying to avoid!'},
+  ],
+  badge:{id:'wifi',icon:'📶',name:'WiFi Warrior'},
+  praiseTitle:'WiFi Warrior Unlocked!',praiseSub:'Chapter 7 Complete 📶',
+  praiseMsg:`Ryan made the right call at the coffee shop! Uncle Ben is proud — most adults still make the mistake of banking on public WiFi without protection.`,
+  praiseLesson:`<strong>What Ryan learned:</strong> Public WiFi is a hacker's playground. For sensitive activity like banking, always use mobile data or a trusted VPN. HTTPS alone is not enough on hostile networks.`,
+  praiseTip:`💡 Rule: Mobile data for money, public WiFi for browsing cat videos. Simple as that.`},
+
+ {ch:8,chTitle:"Ready for the World",chSub:"Ryan's final test before college...",type:'mc',
+  scene:{bg:'campus',left:{e:'👩‍🎓',n:'Ryan, 16',gl:'gl-green'},right:{e:'👨‍💻',n:'Uncle Ben',gl:'gl-blue'}},
+  fis:[{e:'🎓',s:'left:18%;top:10%;--d:2s'},{e:'🏆',s:'right:18%;top:14%;--d:3.5s'},{e:'🛡️',s:'left:43%;top:6%;--d:2.7s'}],
+  dialogs:[
+    {spk:'👨‍💻',name:'Uncle Ben',role:'Proud mentor & cybersecurity expert',col:'#10b981',text:`Ryan — you've come an incredible distance. From that boy who almost clicked a fake prize pop-up, to a young person who now spots threats instantly. I'm genuinely proud.`},
+    {spk:'👨‍💻',name:'Uncle Ben',role:'Proud mentor & cybersecurity expert',col:'#10b981',text:`One final challenge before you head to college. Your best friend just WhatsApped you: <strong>"OMG get FREE Robux → free-robux.win/claim ← I already got mine! 😍"</strong>. What do you do?`}
+  ],
+  qLabel:'🛡️ Final Guardian Test',
+  q:'Your best friend sends a "Free Robux" link on WhatsApp. What does Ryan do?',
+  qHint:'Select ALL smart responses, then Submit.',
+  multi:true,
+  choices:[
+    {icon:'🖱️',text:"Click it — your best friend sent it, it must be real!",correct:false,fb:"❌ Friends' accounts can be hacked or they were tricked first. Malware often spreads by auto-messaging contacts.",tip:"A compromised account is the most convincing 'friend.' Always verify through a different channel."},
+    {icon:'📞',text:'Call your friend to verify before opening any link',correct:true,fb:'✅ Brilliant! Verifying through a completely separate channel (voice call) confirms whether the friend intentionally sent it.',tip:"This is called 'out-of-band verification.' It's the gold standard when unsure about a message's authenticity."},
+    {icon:'💬',text:'Reply in the chat: "Did you really send this?"',correct:false,fb:"⚠️ Better than clicking — but if the account is hacked, the hacker controls the chat. Verify via a DIFFERENT channel.",tip:'Never verify suspicious messages using the SAME channel they arrived in. That channel may be compromised.'},
+    {icon:'🚫',text:"Warn your friend by calling them — their account may be hacked",correct:true,fb:'✅ Perfect! You protect yourself AND help your friend realize their account may be compromised.',tip:"Being a Cyber Guardian means protecting your community — warning others is part of the mission!"},
+  ],
+  badge:{id:'guardian',icon:'🛡️',name:'Cyber Guardian'},
+  praiseTitle:'🎓 CYBER GUARDIAN!',praiseSub:'All 8 Chapters Complete!',
+  praiseMsg:`Ryan did it! From a curious 12-year-old with a new laptop to a fully-trained Cyber Guardian heading to college. Uncle Ben couldn't be prouder. The digital world is safer because of you!`,
+  praiseLesson:`<strong>What Ryan learned:</strong> Even a best friend's account can be hacked. Always verify suspicious links through a separate channel — call them, meet in person, never reply in the same chat.`,
+  praiseTip:`💡 Out-of-band verification: if a message looks suspicious, verify it on a DIFFERENT platform. Hackers can't control two channels at once.`},
+
+ {ch:9,chTitle:"The Ransomware Strike",chSub:"Ryan's college computer is under attack...",type:'mc',
+  scene:{bg:'darkweb',left:{e:'😰',n:'Ryan, 17',gl:''},right:{e:'💀',n:'Ransomware',gl:'gl-red'}},
+  fis:[{e:'🔴',s:'left:16%;top:12%;--d:2s'},{e:'💣',s:'right:18%;top:20%;--d:2.6s'},{e:'🔒',s:'left:42%;top:8%;--d:3s'},{e:'⚠️',s:'right:35%;top:28%;--d:2.3s'}],
+  dialogs:[
+    {spk:'😰',name:'Ryan',role:'Age 17 — panic setting in',col:'#ef4444',text:`I just downloaded what I thought was a free version of Photoshop from some random website. Now my screen is LOCKED and there's a message saying all my files are encrypted! It's demanding $500 in Bitcoin within 48 hours...`},
+    {spk:'👨‍💻',name:'Uncle Ben',role:'Cybersecurity Expert — on the phone',col:'#10b981',text:`Ryan, stay calm. This is <em>ransomware</em> — one of the most dangerous cyber attacks. <strong>Do NOT pay the ransom.</strong> Paying doesn't guarantee file recovery and it funds more attacks. Let's think through your options carefully.`}
+  ],
+  qLabel:'🔴 Ransomware Response',
+  q:'Ryan\'s computer is locked by ransomware demanding $500 in Bitcoin. What should he do? (Select ALL correct actions)',
+  qHint:'Multiple correct answers exist. Pick all smart responses, then Submit.',
+  multi:true,
+  choices:[
+    {icon:'💸',text:'Pay the $500 ransom immediately — get files back fast',correct:false,fb:'❌ Never pay the ransom! Payment funds criminal operations, rarely results in file recovery, and marks you as a willing target for future attacks.',tip:'Only about 65% of victims who pay actually get their files back. And you will likely be attacked again.'},
+    {icon:'🔌',text:'Disconnect from WiFi and network immediately to stop spread',correct:true,fb:'✅ Critical first step! Ransomware can spread across networks. Disconnecting immediately limits the damage to your device only.',tip:'Isolation is step 1 of every ransomware response. Pull the ethernet cable and disable WiFi instantly.'},
+    {icon:'🖥️',text:'Shut down the computer and report to IT/school authorities',correct:true,fb:'✅ Correct! Powering down stops active encryption and reporting to IT allows professionals to handle recovery properly.',tip:'Schools and organizations have incident response plans. Always report cyberattacks — never try to handle ransomware alone.'},
+    {icon:'💾',text:'Check if recent backups exist on an external drive or cloud',correct:true,fb:'✅ Smart! If Ryan has clean backups, files can be restored without paying a single rupee. This is why regular backups are golden.',tip:'The 3-2-1 backup rule: 3 copies of data, 2 different media types, 1 stored offsite (cloud). Do this BEFORE you need it.'},
+  ],
+  badge:{id:'ransom',icon:'🔴',name:'Ransom Resister'},
+  praiseTitle:'Ransomware Defeated!',praiseSub:'Chapter 9 Complete 🔴',
+  praiseMsg:`Ryan kept his head under pressure and made the right calls! Uncle Ben says: "Ransomware is terrifying, but preparation and calm thinking always beat panic and impulse payments."`,
+  praiseLesson:`<strong>What Ryan learned:</strong> Never download software from unofficial sources. Never pay ransoms. Always disconnect first, then report to authorities. Regular backups are the ONLY true ransomware defense.`,
+  praiseTip:`💡 Back up your important files to an external drive AND cloud storage every week. A backup today saves everything tomorrow.`},
+
+ {ch:10,chTitle:"The Two-Factor Shield",chSub:"Ryan's final lesson — the ultimate defence...",type:'mc',
+  scene:{bg:'campus',left:{e:'👩‍🎓',n:'Ryan, 17',gl:'gl-green'},right:{e:'👨‍💻',n:'Uncle Ben',gl:'gl-blue'}},
+  fis:[{e:'🔑',s:'left:16%;top:10%;--d:2.2s'},{e:'📱',s:'right:20%;top:14%;--d:3s'},{e:'🛡️',s:'left:43%;top:6%;--d:2.6s'},{e:'✅',s:'right:38%;top:24%;--d:2s'}],
+  dialogs:[
+    {spk:'👨‍💻',name:'Uncle Ben',role:'Cybersecurity Expert',col:'#10b981',text:`Ryan, you've survived pop-up scams, phishing traps, ransomware — everything the digital world has thrown at you! But I have one final, crucial lesson. Even the strongest password can be stolen through a data breach.`},
+    {spk:'👨‍💻',name:'Uncle Ben',role:'Cybersecurity Expert',col:'#10b981',text:`<strong>Two-Factor Authentication (2FA)</strong> is the last line of defence. Even if a hacker steals your password, they cannot get in without the second factor. Let me test what you've truly understood about 2FA.`},
+    {spk:'👩‍🎓',name:'Ryan',role:'Ready for the challenge',col:'#f59e0b',text:`I'm ready, Uncle Ben. Everything has been leading to this moment. Let's finish what we started — and prove that I'm ready to protect myself and everyone around me in the digital world! 🛡️`}
+  ],
+  qLabel:'🔐 Two-Factor Authentication Mastery',
+  q:'Ryan is setting up 2FA on all his accounts before heading to college. Which of these statements about 2FA are TRUE? (Select all that apply)',
+  qHint:'This is the final challenge — think carefully, select all correct statements, then Submit.',
+  multi:true,
+  choices:[
+    {icon:'📱',text:'An authenticator app (like Google Authenticator) is safer than SMS-based 2FA',correct:true,fb:'✅ Correct! SMS 2FA can be defeated by SIM-swapping attacks where hackers convince your carrier to transfer your number. Authenticator apps are far more secure.',tip:'Use Google Authenticator, Authy, or Microsoft Authenticator instead of SMS codes whenever possible.'},
+    {icon:'🔑',text:'2FA means even if your password is stolen, your account stays safe',correct:true,fb:'✅ Exactly right! 2FA requires both "something you know" (password) and "something you have" (phone/token). Stealing just the password is no longer enough.',tip:'Enable 2FA on email, banking, social media, and cloud storage first — these are the highest-value targets for hackers.'},
+    {icon:'💬',text:'Sharing your 2FA code with tech support is fine — they need it to help you',correct:false,fb:'❌ NEVER share your 2FA code with anyone — not even "tech support"! Legitimate companies never ask for 2FA codes. This is a social engineering attack.',tip:'If anyone asks for your OTP or 2FA code, hang up immediately. No real support team ever needs this.'},
+    {icon:'🔒',text:'Using the same 2FA backup codes across multiple accounts is convenient and safe',correct:false,fb:'❌ Backup codes should be stored securely and never reused across accounts. Treat each backup code like a unique password — store them in a secure place offline.',tip:'Print 2FA backup codes and lock them in a safe physical location. Never store them digitally in plain text.'},
+  ],
+  badge:{id:'twofa',icon:'🔑',name:'2FA Champion'},
+  praiseTitle:'🏆 ULTIMATE CYBER GUARDIAN!',praiseSub:'All 10 Chapters Complete! 🎓',
+  praiseMsg:`Ryan has done it! 10 chapters, countless cyber threats, and he handled every single one. Uncle Ben shakes Ryan's hand and says: "You're not just safe online — you're a guardian. Go protect the world."`,
+  praiseLesson:`<strong>Ryan's complete journey:</strong> Pop-up scams → Cyber hygiene → Phishing → Passwords → Fake URLs → Social engineering → Public WiFi → WhatsApp scams → Ransomware → 2FA mastery. A true Cyber Guardian!`,
+  praiseTip:`💡 Enable 2FA on every account you own — starting TODAY. It takes 2 minutes and makes you 99% harder to hack. You've earned this. 🛡️`}
+];
+
+/* ══════════════════════════════
+   PHISHING EMAIL DATA
+══════════════════════════════ */
+const PEMAIL={
+  from:'security@paypa1-alerts.net',to:'ryan@gmail.com',
+  subject:'⚠️ URGENT: Your PayPal Account Will Be Suspended in 24 Hours!',
+  body:`Dear Valued Costumer,\n\nWe have detected suspicous activty on your acount. To avoid permanant suspension, you must verify your identity IMEDIATELY.\n\nClick here → http://paypal-secure-verify.ru/login\n\nPlease enter your:\n• Password\n• Credit card number  \n• Social Security Number\n\nFailure to act within 24 hours will result in permenant account closure.\n\n— PayPal Security Departement`,
+  flags:[
+    {id:'f1',text:'Misspelled sender domain: "paypa1" (uses number 1, not letter l)',correct:true},
+    {id:'f2',text:'Urgent threatening deadline: "24 Hours" suspension threat',correct:true},
+    {id:'f3',text:'Multiple spelling errors: "Costumer", "suspicous", "activty", "acount"',correct:true},
+    {id:'f4',text:'Suspicious link domain: .ru (Russia) not paypal.com',correct:true},
+    {id:'f5',text:'Requests password + credit card + SSN via email',correct:true},
+    {id:'f6',text:'Generic greeting "Dear Valued Costumer" (no actual name)',correct:true},
+    {id:'f7',text:'The email uses a professional-looking layout',correct:false},
+  ]
+};
+
+const URLS=[
+  {q:'Which is the REAL Amazon website?',urls:[
+    {u:'https://www.amazon.com/deals/today',safe:true},
+    {u:'http://amaz0n-deals.xyz/login',safe:false},
+    {u:'https://amazon.free-prize.ru/claim',safe:false}]},
+  {q:'Which is the SAFE bank login page?',urls:[
+    {u:'https://secure-sbi.bank-login-india.com',safe:false},
+    {u:'https://www.onlinesbi.sbi/login',safe:true},
+    {u:'http://sbi-netbanking-secure.net',safe:false}]},
+  {q:'Which is a SAFE Google account password reset link?',urls:[
+    {u:'https://accounts.google.com/PasswordReset',safe:true},
+    {u:'https://google-accounts-reset.info/verify',safe:false},
+    {u:'http://g00gle.com/security/confirm',safe:false}]},
+];
+
+const SOCMSGS=[
+  {sender:'XGamer99',text:"Hey! Saw your Valorant clips — you're INSANE! 🎮"},
+  {sender:'XGamer99',text:"I'm a talent scout for ProGamer House. We want YOU on our official team!"},
+  {sender:'XGamer99',text:"Just send me your Discord email + password to access our private team server. Hurry, spots are limited! ⚡"},
+];
+
+/* ══════════════════════════════
+   UTILS
+══════════════════════════════ */
+function showScreen(id){document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));document.getElementById(id).classList.add('active')}
+function updHUD(){
+  document.getElementById('scoreDisp').textContent=score;
+  document.getElementById('hpFill').style.width=hp+'%';
+  document.getElementById('hpFill').style.background=hp<40?'linear-gradient(90deg,#ef4444,#b91c1c)':'linear-gradient(90deg,var(--green),#059669)';
+  const s=STORY[Math.min(si,STORY.length-1)];
+  document.getElementById('lvlChip').textContent='CH '+s.ch;
+}
+function addPts(n){score+=n;updHUD();const p=document.createElement('div');p.className='score-pop';p.textContent='+'+n;document.body.appendChild(p);setTimeout(()=>p.remove(),1500)}
+function dmg(n){hp=Math.max(0,hp-n);document.getElementById('hpFill').style.width=hp+'%';const h=document.querySelector('.hud');h.classList.add('dmg-flash');setTimeout(()=>h.classList.remove('dmg-flash'),400);updHUD()}
+function buildTrail(){
+  const w=document.getElementById('trailWrap');w.innerHTML='';
+  STORY.forEach((_,i)=>{
+    const d=document.createElement('div');d.className='tdot'+(i<si?' done':i===si?' cur':'');w.appendChild(d);
+    if(i<STORY.length-1){const l=document.createElement('div');l.className='tline'+(i<si?' done':'');w.appendChild(l);}
+  });
+  const lb=document.createElement('div');lb.className='tlabel';lb.textContent=si+'/'+STORY.length;w.appendChild(lb);
+}
+
+/* ══════════════════════════════
+   CHAPTER SPLASH
+══════════════════════════════ */
+function showChSplash(ch,title,sub,cb){
+  const s=document.getElementById('chSplash');
+  document.getElementById('chEye').textContent='CHAPTER '+ch;
+  document.getElementById('chBig').textContent=title;
+  document.getElementById('chSub').textContent=sub;
+  const r=document.getElementById('chRule');r.className='ch-rule';
+  s.classList.add('show');
+  setTimeout(()=>{r.classList.add('expand')},100);
+  setTimeout(()=>{s.classList.remove('show');r.classList.remove('expand');setTimeout(cb,400)},2400);
+}
+
+/* ══════════════════════════════
+   DIALOGUE POPUP
+══════════════════════════════ */
+function showDialogue(lines,sceneData,fis,onDone){
+  dlgLines=lines;dlgIdx=0;dlgOnDone=onDone;
+  // set scene
+  const scBg=document.getElementById('dlgScene');
+  scBg.style.background=getBgStyle(sceneData.bg);
+  document.getElementById('dlgLeftSprite').textContent=sceneData.left.e;
+  document.getElementById('dlgLeftSprite').className='dlg-sprite '+(sceneData.left.gl||'');
+  document.getElementById('dlgLeftName').textContent=sceneData.left.n;
+  document.getElementById('dlgRightSprite').textContent=sceneData.right.e;
+  document.getElementById('dlgRightSprite').className='dlg-sprite '+(sceneData.right.gl||'');
+  document.getElementById('dlgRightName').textContent=sceneData.right.n;
+  // floating icons
+  const dc=document.getElementById('dlgDeco');dc.innerHTML='';
+  (fis||[]).forEach(f=>{dc.innerHTML+=`<div class="dlg-fi" style="${f.s}">${f.e}</div>`});
+  // dots
+  const dots=document.getElementById('dlgDots');dots.innerHTML='';
+  lines.forEach((_,i)=>{const d=document.createElement('div');d.className='dlg-dot'+(i===0?' active':'');dots.appendChild(d)});
+  renderDlgLine();
+  document.getElementById('dlgOverlay').classList.add('show');
+}
+
+function getBgStyle(bg){
+  const m={bedroom:'linear-gradient(180deg,#0a1a3e,#0d2a50,#162040)',city:'linear-gradient(180deg,#030718,#0a0f2e,#111830)',office:'linear-gradient(180deg,#0d1b0d,#0a2010,#0f1e12)',school:'linear-gradient(180deg,#00101a,#001828,#00101e)',darkweb:'linear-gradient(180deg,#100010,#1a0020,#0d000d)',campus:'linear-gradient(180deg,#061a06,#0a2a0a,#081808)',cafe:'linear-gradient(180deg,#1a0f00,#2a1800,#1e1200)'};
+  return m[bg]||m.bedroom;
+}
+
+function renderDlgLine(){
+  const line=dlgLines[dlgIdx];
+  document.getElementById('dlgAvatar').textContent=line.spk;
+  document.getElementById('dlgName').textContent=line.name;document.getElementById('dlgName').style.color=line.col;
+  document.getElementById('dlgRole').textContent=line.role;
+  // typing effect
+  typeHTML('dlgText',line.text);
+  // dots
+  document.querySelectorAll('.dlg-dot').forEach((d,i)=>d.classList.toggle('active',i===dlgIdx));
+  const nb=document.getElementById('dlgNextBtn');
+  nb.textContent=dlgIdx<dlgLines.length-1?'Next ›':'Got it! ✓';
+}
+
+function typeHTML(id,html){
+  const el=document.getElementById(id);
+  el.innerHTML='<span class="dlg-cursor"></span>';
+  // instant reveal with fade
+  el.style.opacity='0';
+  setTimeout(()=>{el.innerHTML=html;el.style.opacity='1';el.style.transition='opacity .3s';},80);
+}
+
+function dlgNext(){
+  dlgIdx++;
+  if(dlgIdx>=dlgLines.length){
+    document.getElementById('dlgOverlay').classList.remove('show');
+    if(dlgOnDone)dlgOnDone();
+    return;
+  }
+  renderDlgLine();
+}
+
+/* ══════════════════════════════
+   GAME FLOW
+══════════════════════════════ */
+function startGame(){score=0;hp=100;si=0;correctCount=0;earned=new Set();mcPicked=new Set();flagPicked=new Set();urlRound=0;urlOk=0;updHUD();showScreen('game');buildTrail();runStage()}
+
+function runStage(){
+  const st=STORY[si];
+  buildTrail();updHUD();
+  showChSplash(st.ch,st.chTitle,st.chSub,()=>{
+    showDialogue(st.dialogs,st.scene,st.fis,()=>{renderStage(st)});
+  });
+}
+
+function nextStage(){
+  si++;
+  if(si>=STORY.length){showResults();return;}
+  mcPicked=new Set();flagPicked=new Set();urlRound=0;urlOk=0;
+  runStage();
+}
+
+/* ══════════════════════════════
+   RENDER STAGE
+══════════════════════════════ */
+function renderStage(st){
+  const cont=document.getElementById('sceneContainer');
+  cont.innerHTML='';
+  // scene illustration
+  cont.innerHTML=buildSceneHTML(st);
+  // content
+  let html='';
+  if(st.type==='mc'||st.type==='social') html=renderMC(st);
+  else if(st.type==='phishing') html=renderPhishing();
+  else if(st.type==='password') html=renderPassword();
+  else if(st.type==='url') html=renderURL();
+  const div=document.createElement('div');div.innerHTML=html;cont.appendChild(div);
+  if(st.type==='social')setTimeout(animateMsgs,400);
+}
+
+function buildSceneHTML(st){
+  let decos='';
+  (st.fis||[]).forEach(f=>decos+=`<div class="s-fi" style="${f.s}">${f.e}</div>`);
+  if(['city','campus'].includes(st.scene.bg)){
+    for(let i=0;i<5;i++){const w=38+Math.random()*55,h=60+Math.random()*100,l=i*18+2;decos+=`<div class="s-building" style="left:${l}%;width:${w}px;height:${h}px;opacity:.5"></div>`;}
+  }
+  return `<div class="scene-ill">
+    <div class="scene-bg ${st.scene.bg}">
+      <div class="s-deco">${decos}</div>
+      <div class="s-chars">
+        <div class="s-char"><div class="s-sprite ${st.scene.left.gl}">${st.scene.left.e}</div><div class="s-tag">${st.scene.left.n}</div></div>
+        <div class="s-char"><div class="s-sprite ${st.scene.right.gl}">${st.scene.right.e}</div><div class="s-tag">${st.scene.right.n}</div></div>
+      </div>
+    </div>
+  </div>`;
+}
+
+/* ══════════════════════════════
+   MC / SOCIAL — multi-select with submit
+══════════════════════════════ */
+function renderMC(st){
+  let btns='';
+  st.choices.forEach((c,i)=>btns+=`<button class="c-btn" id="mc_${i}" onclick="toggleMC(${i})">${`<span class="c-icon">${c.icon}</span><span>${c.text}</span>`}</button>`);
+  return `<div class="q-card">
+    <div class="q-head"><div class="q-eyebrow">${st.qLabel}</div><div class="q-text">${st.q}</div><div class="q-hint">${st.qHint}</div></div>
+    <div class="q-body">
+      <div class="c-grid">${btns}</div>
+      <div class="submit-row"><button class="btn-submit" id="mcSubmitBtn" onclick="submitMC()" disabled>✔ Submit Answer</button></div>
+    </div>
+  </div><div id="fbArea"></div>`;
+}
+
+function toggleMC(i){
+  const btn=document.getElementById('mc_'+i);
+  if(mcPicked.has(i)){mcPicked.delete(i);btn.classList.remove('picked');}
+  else{
+    const st=STORY[si];
+    if(!st.multi){mcPicked.clear();document.querySelectorAll('[id^="mc_"]').forEach(b=>b.classList.remove('picked'));}
+    mcPicked.add(i);btn.classList.add('picked');
+  }
+  document.getElementById('mcSubmitBtn').disabled=mcPicked.size===0;
+}
+
+function submitMC(){
+  const st=STORY[si];
+  document.getElementById('mcSubmitBtn').disabled=true;
+  document.querySelectorAll('[id^="mc_"]').forEach(b=>b.disabled=true);
+  // reveal
+  let goodCount=0,badCount=0;
+  st.choices.forEach((c,i)=>{
+    const btn=document.getElementById('mc_'+i);
+    btn.classList.remove('picked');
+    if(mcPicked.has(i)&&c.correct){btn.classList.add('reveal-good');goodCount++;}
+    else if(mcPicked.has(i)&&!c.correct){btn.classList.add('reveal-bad');badCount++;}
+    else if(!mcPicked.has(i)&&c.correct){btn.classList.add('reveal-missed');}
+  });
+  const totalCorrect=st.choices.filter(c=>c.correct).length;
+  const isGood=goodCount>0&&badCount===0;
+  const isMixed=goodCount>0&&badCount>0;
+  if(isGood){addPts(200);correctCount++;earned.add(st.badge.id);lastWasGood=true;}
+  else if(isMixed){addPts(80);correctCount++;lastWasGood=false;}
+  else{dmg(20);lastWasGood=false;}
+  // feedback text from first picked choice
+  const firstPicked=[...mcPicked][0];
+  const fbChoice=st.choices[firstPicked!==undefined?firstPicked:st.choices.findIndex(c=>c.correct)];
+  showFB(fbChoice.fb,fbChoice.tip,isGood?'good':isMixed?'mixed':'bad');
+}
+
+function showFB(text,tip,cls){
+  const icons={good:'✅',bad:'❌',mixed:'⚠️'};
+  const labels={good:'Great Choice!',bad:'Careful!',mixed:'Partially Right!'};
+  document.getElementById('fbArea').innerHTML=`
+    <div class="fb-panel ${cls}">
+      <div class="fb-title">${icons[cls]} ${labels[cls]}</div>
+      <div class="fb-body">${text}</div>
+      ${tip?`<div class="fb-tip">💡 Pro Tip: ${tip}</div>`:''}
+      <button class="btn-cont" onclick="showPraiseScreen()">Continue →</button>
+    </div>`;
+  document.getElementById('fbArea').scrollIntoView({behavior:'smooth',block:'nearest'});
+}
+
+/* ══════════════════════════════
+   PHISHING — multi-select flags
+══════════════════════════════ */
+function renderPhishing(){
+  const e=PEMAIL;
+  let flags='';
+  e.flags.forEach(f=>flags+=`<div class="flag-chip" id="fl_${f.id}" onclick="toggleFlag('${f.id}')"><span style="font-size:18px">🚩</span><span>${f.text}</span></div>`);
+  return `<div class="q-card">
+    <div class="q-head"><div class="q-eyebrow">🎣 Phishing Email Analyser</div><div class="q-text">Analyse this email Ryan received. Select ALL the red flags you can spot, then click Submit!</div></div>
+    <div class="q-body">
+      <div class="email-win">
+        <div class="ew-bar"><div class="ew-dot" style="background:#ef4444"></div><div class="ew-dot" style="background:#f59e0b"></div><div class="ew-dot" style="background:#10b981"></div><span style="margin-left:8px;font-size:12px;color:#64748b;font-weight:700">📬 Mail — Inbox</span></div>
+        <div class="ew-meta"><span class="ew-lbl">From:</span> ${e.from}<br><span class="ew-lbl">To:</span> ${e.to}<br><span class="ew-lbl">Subject:</span> ${e.subject}</div>
+        <div class="ew-body">${e.body}</div>
+      </div>
+      <p style="font-size:13px;color:var(--yellow);font-weight:700;margin-bottom:10px">🔍 Which of these are red flags? Select all that apply:</p>
+      <div style="display:flex;flex-direction:column;gap:8px;margin-bottom:14px">${flags}</div>
+      <div class="submit-row"><button class="btn-submit" id="phishSubmit" onclick="submitPhishing()" disabled>✔ Submit Analysis</button></div>
+    </div>
+  </div><div id="fbArea"></div>`;
+}
+
+function toggleFlag(id){
+  const el=document.getElementById('fl_'+id);
+  if(flagPicked.has(id)){flagPicked.delete(id);el.classList.remove('sel');}
+  else{flagPicked.add(id);el.classList.add('sel');}
+  document.getElementById('phishSubmit').disabled=flagPicked.size===0;
+}
+
+function submitPhishing(){
+  document.getElementById('phishSubmit').style.display='none';
+  let hit=0,total=0;
+  PEMAIL.flags.forEach(f=>{
+    const el=document.getElementById('fl_'+f.id);el.onclick=null;el.classList.remove('sel');
+    el.style.cursor='default';
+    if(f.correct){total++;if(flagPicked.has(f.id)){el.classList.add('reveal-good');hit++;}else{el.classList.add('reveal-missed');el.innerHTML+=` <span style="color:var(--yellow);font-size:12px">← missed</span>`;}}
+    else if(flagPicked.has(f.id)){el.classList.add('reveal-bad');}
+  });
+  const pts=hit*50;addPts(pts);correctCount+=hit;
+  const good=hit>=4;if(good)earned.add(STORY[si].badge.id);else dmg(15);
+  document.getElementById('fbArea').innerHTML=`
+    <div class="fb-panel ${good?'good':'bad'}">
+      <div class="fb-title">${good?'🎣 Excellent Analysis!':'⚠️ Keep Practising!'}</div>
+      <div class="fb-body">Ryan spotted <strong>${hit} out of ${total}</strong> red flags! ${good?'Uncle Ben is impressed — you\'re thinking like a real analyst!':'Review the highlighted flags above. In real life, missing ONE can lead to compromise.'}</div>
+      <div class="fb-tip">💡 When unsure about an email, go directly to the company's website — NEVER use links in the email.</div>
+      <button class="btn-cont" onclick="showPraiseScreen()">Continue →</button>
+    </div>`;
+  document.getElementById('fbArea').scrollIntoView({behavior:'smooth',block:'nearest'});
+}
+
+/* ══════════════════════════════
+   PASSWORD MINI-GAME
+══════════════════════════════ */
+function renderPassword(){
+  return `<div class="q-card">
+    <div class="q-head"><div class="q-eyebrow">🔐 Password Forge Challenge</div><div class="q-text">Create a password strong enough for Ryan's school coding portal. Meet at least 4 out of 5 criteria!</div></div>
+    <div class="q-body">
+      <div class="pwd-wrap">
+        <input class="pwd-in" type="text" id="pwdIn" placeholder="Type your password here..." oninput="evalPwd(this.value)" autocomplete="off" spellcheck="false">
+        <div class="str-bar"><div class="str-fill" id="strFill" style="width:0%;background:var(--red)"></div></div>
+        <div class="str-lbl" id="strLbl" style="color:var(--red)">Dangerously Weak</div>
+        <div class="rules-row">
+          <div class="rpill" id="rp_len">📏 12+ chars</div>
+          <div class="rpill" id="rp_up">⬆️ A-Z</div>
+          <div class="rpill" id="rp_lo">⬇️ a-z</div>
+          <div class="rpill" id="rp_nu">🔢 0-9</div>
+          <div class="rpill" id="rp_sy">⚡ Symbols</div>
+        </div>
+      </div>
+      <div class="submit-row"><button class="btn-submit" id="pwdSubmit" onclick="submitPwd()" disabled>🔒 Lock It In!</button></div>
+    </div>
+  </div><div id="fbArea"></div>`;
+}
+
+function evalPwd(v){
+  const r={rp_len:v.length>=12,rp_up:/[A-Z]/.test(v),rp_lo:/[a-z]/.test(v),rp_nu:/[0-9]/.test(v),rp_sy:/[^a-zA-Z0-9]/.test(v)};
+  const s=Object.values(r).filter(Boolean).length;
+  Object.entries(r).forEach(([id,m])=>document.getElementById(id).classList.toggle('met',m));
+  const pct=s/5*100,f=document.getElementById('strFill'),l=document.getElementById('strLbl');
+  f.style.width=pct+'%';
+  const g=[['Dangerously Weak','#ef4444'],['Still Weak','#f97316'],['Getting Better','#eab308'],['Strong 💪','#10b981'],['UNBREAKABLE! ⭐','#06b6d4']][Math.min(s,4)];
+  f.style.background=g[1];l.textContent=g[0];l.style.color=g[1];
+  const sb=document.getElementById('pwdSubmit');sb.disabled=s<4;sb.style.opacity=s<4?'.45':'1';
+}
+
+function submitPwd(){
+  const v=document.getElementById('pwdIn').value;
+  const s=[v.length>=12,/[A-Z]/.test(v),/[a-z]/.test(v),/[0-9]/.test(v),/[^a-zA-Z0-9]/.test(v)].filter(Boolean).length;
+  addPts(s*60);correctCount++;earned.add(STORY[si].badge.id);
+  document.getElementById('pwdSubmit').disabled=true;document.getElementById('pwdIn').disabled=true;
+  document.getElementById('fbArea').innerHTML=`
+    <div class="fb-panel good">
+      <div class="fb-title">🔐 Password Forged!</div>
+      <div class="fb-body">Ryan met <strong>${s}/5</strong> criteria. Uncle Ben rates it: ${s===5?'10/10 ⭐':s===4?'8/10':'7/10'}. Remember: <strong>never reuse passwords!</strong></div>
+      <div class="fb-tip">💡 Try a passphrase: "PurpleDragon$Eats!Pizza42" — memorable AND uncrackable.</div>
+      <button class="btn-cont" onclick="showPraiseScreen()">Continue →</button>
+    </div>`;
+  document.getElementById('fbArea').scrollIntoView({behavior:'smooth',block:'nearest'});
+}
+
+/* ══════════════════════════════
+   URL — click to select, then submit
+══════════════════════════════ */
+function renderURL(){urlRound=0;urlOk=0;return buildURLRound();}
+function buildURLRound(){
+  const r=URLS[urlRound];
+  let opts='';
+  r.urls.forEach((u,i)=>{
+    const isH=u.u.startsWith('https');
+    const proto=u.u.split('//')[0]+'//';
+    const rest=u.u.replace(/^https?:\/\//,'');
+    opts+=`<div class="url-opt" id="url_${i}" onclick="pickURL(${i})"><span class="${isH?'proto-https':'proto-http'}">${proto}</span><span>${rest}</span></div>`;
+  });
+  return `<div class="q-card">
+    <div class="q-head"><div class="q-eyebrow">🌐 URL Detective — Round ${urlRound+1}/3</div><div class="q-text">${r.q}</div><div class="q-hint">Click the URL you think is SAFE, then submit.</div></div>
+    <div class="q-body">
+      <div id="urlOpts">${opts}</div>
+      <div class="submit-row"><button class="btn-submit" id="urlSubmit" onclick="submitURL()" disabled>✔ Submit Choice</button></div>
+    </div>
+  </div><div id="fbArea"></div>`;
+}
+let urlPicked=-1;
+function pickURL(i){
+  urlPicked=i;
+  document.querySelectorAll('.url-opt').forEach((el,j)=>{el.style.borderColor=j===i?'var(--cyan)':'var(--border)';el.style.background=j===i?'rgba(6,182,212,.1)':'';});
+  document.getElementById('urlSubmit').disabled=false;
+}
+function submitURL(){
+  const r=URLS[urlRound];const chosen=r.urls[urlPicked];
+  document.querySelectorAll('.url-opt').forEach((el,i)=>{el.onclick=null;el.classList.add('answered');el.style.borderColor='';el.style.background='';if(r.urls[i].safe)el.classList.add('safe-ok');else el.classList.add('fake-no');});
+  document.getElementById('urlSubmit').disabled=true;
+  const good=chosen.safe;if(good){addPts(150);urlOk++;correctCount++;}else dmg(12);
+  const isLast=urlRound>=URLS.length-1;
+  document.getElementById('fbArea').innerHTML=`
+    <div class="fb-panel ${good?'good':'bad'}">
+      <div class="fb-title">${good?'✅ Correct URL!':'❌ That was a fake!'}</div>
+      <div class="fb-body">${good?'Perfect! Real sites use https://, correct spelling, trusted domains.':'Fake sites use misspellings, wrong TLDs (.ru, .xyz), or extra words in the domain.'}</div>
+      <div class="fb-tip">💡 Check: 1) https:// ✓  2) Exact spelling ✓  3) Short domain, no extra words ✓</div>
+      <button class="btn-cont" onclick="${isLast?'urlDone()':'urlNext()'}">${isLast?'Finish →':'Next URL →'}</button>
+    </div>`;
+  urlPicked=-1;
+}
+function urlNext(){
+  urlRound++;
+  const cont=document.getElementById('sceneContainer');
+  const cards=cont.querySelectorAll('.q-card,.fb-panel');cards.forEach(c=>c.remove());
+  const div=document.createElement('div');div.innerHTML=buildURLRound();cont.appendChild(div);
+}
+function urlDone(){
+  if(urlOk>=2)earned.add(STORY[si].badge.id);
+  document.getElementById('fbArea').innerHTML=`
+    <div class="fb-panel ${urlOk>=2?'good':'bad'}">
+      <div class="fb-title">${urlOk>=2?'🌐 URL Master!':'⚠️ Keep Practising!'}</div>
+      <div class="fb-body">Ryan identified <strong>${urlOk}/3</strong> safe URLs. ${urlOk>=2?'ARIA: threat detection skills sharp!':'Review the real vs fake domain differences.'}</div>
+      <button class="btn-cont" onclick="showPraiseScreen()">Continue →</button>
+    </div>`;
+}
+
+/* ══════════════════════════════
+   SOCIAL ENGINEERING
+══════════════════════════════ */
+function renderSocial(){
+  let msgs='';
+  SOCMSGS.forEach((m,i)=>msgs+=`<div class="chat-msg them" id="cm_${i}" style="opacity:0;transition:opacity .5s"><div class="chat-sender">${m.sender}</div>${m.text}</div>`);
+  let btns='';
+  const st=STORY[si];
+  st.choices.forEach((c,i)=>btns+=`<button class="c-btn" id="mc_${i}" onclick="toggleMC(${i})"><span class="c-icon">${c.icon}</span><span>${c.text}</span></button>`);
+  return `<div class="q-card">
+    <div class="q-head"><div class="q-eyebrow">${st.qLabel}</div><div class="q-text">${st.q}</div><div class="q-hint">${st.qHint}</div></div>
+    <div class="q-body">
+      <div class="chat-win">
+        <div class="chat-hdr"><span style="font-size:20px">🎮</span><span class="chat-hdr-name">Gaming Forum — Direct Message</span></div>
+        <div class="chat-msgs" id="chatMsgs">${msgs}</div>
+      </div>
+      <div class="c-grid" style="margin-top:14px">${btns}</div>
+      <div class="submit-row"><button class="btn-submit" id="mcSubmitBtn" onclick="submitMC()" disabled>✔ Submit Answer</button></div>
+    </div>
+  </div><div id="fbArea"></div>`;
+}
+function animateMsgs(){document.querySelectorAll('[id^="cm_"]').forEach((m,i)=>setTimeout(()=>{m.style.opacity='1'},i*700+200))}
+
+/* ══════════════════════════════
+   PRAISE SCREEN
+══════════════════════════════ */
+function showPraiseScreen(){
+  const st=STORY[si];
+  // confetti
+  const cf=document.getElementById('confetti');cf.innerHTML='';
+  const cols=['#f59e0b','#06b6d4','#10b981','#8b5cf6','#ef4444','#f97316'];
+  for(let i=0;i<40;i++){const d=document.createElement('div');d.className='conf';d.style.cssText=`left:${Math.random()*100}%;background:${cols[i%cols.length]};width:${6+Math.random()*8}px;height:${6+Math.random()*8}px;border-radius:${Math.random()>.5?'50%':'2px'};--fd:${2+Math.random()*3}s;--fd2:${Math.random()*2}s`;cf.appendChild(d);}
+  document.getElementById('praiseBadgeIcon').textContent=st.badge.icon;
+  document.getElementById('praiseTitle').textContent=st.praiseTitle;
+  document.getElementById('praiseSub').textContent=st.praiseSub;
+  document.getElementById('praiseMsg').textContent=st.praiseMsg;
+  document.getElementById('pbcIcon').textContent=st.badge.icon;
+  document.getElementById('pbcName').textContent=st.badge.name;
+  document.getElementById('praiseLesson').innerHTML=st.praiseLesson;
+  document.getElementById('praiseTip').textContent=st.praiseTip;
+  document.getElementById('praise').classList.add('show');
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+
+function closePraise(){
+  document.getElementById('praise').classList.remove('show');
+  nextStage();
+}
+
+/* ══════════════════════════════
+   RESULTS
+══════════════════════════════ */
+const ALL_BADGES=[
+  {id:'alert',icon:'🚨',name:'Threat Spotter'},{id:'hygiene',icon:'🧹',name:'Hygiene Hero'},
+  {id:'phish',icon:'🎣',name:'Phish Buster'},{id:'pwd',icon:'🔐',name:'Password Pro'},
+  {id:'url',icon:'🌐',name:'URL Detective'},{id:'social',icon:'🕵️',name:'Social Spy'},
+  {id:'wifi',icon:'📶',name:'WiFi Warrior'},{id:'guardian',icon:'🛡️',name:'Cyber Guardian'},
+  {id:'ransom',icon:'🔴',name:'Ransom Resister'},{id:'twofa',icon:'🔑',name:'2FA Champion'},
+];
+const RECAP_TXT=[
+  "Recognized a prize pop-up scam on his new laptop","Learned cyber hygiene from Uncle Ben",
+  "Analyzed a phishing email for red flags","Forged an unbreakable password",
+  "Identified fake vs real websites with ARIA","Avoided a social engineering attack on a gaming forum",
+  "Made safe choices on public WiFi at the coffee shop","Verified a suspicious WhatsApp link before acting",
+  "Survived a ransomware attack with the right response","Mastered Two-Factor Authentication for ultimate protection",
+];
+
+function showResults(){
+  showScreen('results');
+  document.getElementById('rScore').textContent=score;
+  document.getElementById('rCorrect').textContent=correctCount;
+  document.getElementById('rBadges').textContent=earned.size;
+  let trophy='🏆',title,sub;
+  if(score>=1800){trophy='🥇';title='CYBER GUARDIAN ELITE';sub="Extraordinary! Ryan has mastered every cyber threat across 10 chapters. A true digital defender — the internet is safer because of you!";}
+  else if(score>=1200){trophy='🏆';title='CYBER GUARDIAN';sub="Excellent work! Ryan conquered all 10 challenges with skill. A few close calls, but every threat was handled with confidence!";}
+  else if(score>=700){trophy='🥈';title='DIGITAL DEFENDER';sub="Good effort! Ryan learned a lot across this 10-chapter journey. Review Uncle Ben's tips and sharpen those skills for the next adventure.";}
+  else{trophy='🎓';title='CYBER ROOKIE';sub="Everyone starts somewhere! Ryan picked up crucial lessons across all 10 chapters. Play again and put Uncle Ben's teachings into practice!";}
+  document.getElementById('resTrophy').textContent=trophy;
+  document.getElementById('resTitle').textContent=title;
+  document.getElementById('resSub').textContent=sub;
+  document.getElementById('badgesRow').innerHTML=ALL_BADGES.map((b,i)=>`<div class="badge-c ${earned.has(b.id)?'earned':''}" style="--d:${.1+i*.07}s"><div class="badge-ico">${b.icon}</div><div class="badge-nm">${b.name}</div>${!earned.has(b.id)?'<span style="font-size:14px;opacity:.3">🔒</span>':''}</div>`).join('');
+  document.getElementById('recapBox').innerHTML=`<div class="recap-hd">📖 Ryan's Journey</div>`+RECAP_TXT.map((t,i)=>`<div class="recap-row"><span class="recap-chk">${si>i?'✅':'⬜'}</span><div class="recap-t"><strong>Ch ${i+1}:</strong> ${t}</div></div>`).join('');
+}
+
+/* ══════════════════════════════
+   INTRO FX
+══════════════════════════════ */
+(function(){
+  const c=document.getElementById('introFx');
+  ['🛡️','🔒','💻','⚡','🌐','🔐','🎯','🎮'].forEach((e,i)=>{
+    const d=document.createElement('div');d.className='ifx';
+    d.style.cssText=`left:${Math.random()*93}%;top:${Math.random()*88}%;font-size:${18+Math.random()*18}px;--d:${(2+Math.random()*3).toFixed(1)}s`;
+    d.textContent=e;c.appendChild(d);
+  });
+})();
+</script>
+</body>
+</html>
